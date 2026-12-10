@@ -12,8 +12,8 @@ namespace Hopka
        APK ma ten sam identyfikator i klucz co stara apka WebView (gra-app), więc instaluje się jako aktualizacja. */
     static class HopkaBuild
     {
-        public const string Version = "2.0";
-        public const int VersionCode = 10;
+        public const string Version = "2.0.1";
+        public const int VersionCode = 11;
         const string Keystore = "C:/Users/mckad/Desktop/skrypty/gra-app/keystore/app.keystore";
         const string ScenePath = "Assets/Scenes/Game.unity";
         public const string Output = "E:/Unity-projects/Hopka/Builds/gra.apk";
@@ -50,8 +50,22 @@ namespace Hopka
             PlayerSettings.Android.keyaliasPass = "android";
             EditorUserBuildSettings.buildAppBundle = false;
             QualitySettings.antiAliasing = 4;
+            IncludeShader("Standard");
             AssetDatabase.SaveAssets();
             Debug.Log("[Hopka] Projekt ustawiony");
+        }
+
+        /* materiały powstają w kodzie, więc bez tego build wyrzuca shader i wszystko jest różowe */
+        static void IncludeShader(string name)
+        {
+            var sh = Shader.Find(name);
+            var gs = new SerializedObject(AssetDatabase.LoadAssetAtPath<Object>("ProjectSettings/GraphicsSettings.asset"));
+            var list = gs.FindProperty("m_AlwaysIncludedShaders");
+            for (int i = 0; i < list.arraySize; i++)
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == sh) return;
+            list.InsertArrayElementAtIndex(list.arraySize);
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = sh;
+            gs.ApplyModifiedProperties();
         }
 
         [MenuItem("Hopka/Build APK")]
