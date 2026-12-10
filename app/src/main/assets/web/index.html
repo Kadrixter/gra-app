@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Hopka</title>
+<style>
+@font-face { font-family: 'Bricolage'; src: url(fonts/Bricolage.ttf); }
+@font-face { font-family: 'JBMono'; src: url(fonts/JBMono.ttf); }
+:root { --bg:#0f1013; --surface:#17191d; --line:#2a2c32; --text:#e8e8ea; --muted:#8d8f97; --accent:#e5825f; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Bricolage', system-ui, sans-serif; }
+body { display: grid; place-items: center; padding: 24px; user-select: none; }
+.card { width: min(420px, 100%); display: grid; gap: 18px; text-align: center; }
+h1 { font-size: 56px; letter-spacing: -1px; }
+.sub { color: var(--muted); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+.mono { font-family: 'JBMono', monospace; }
+button { font: inherit; border: 0; border-radius: 12px; padding: 14px; background: var(--line); color: var(--text); }
+button.primary { background: var(--accent); color: #1a0f0a; font-weight: 700; }
+button:disabled { opacity: .5; }
+#status { color: var(--muted); min-height: 1.3em; }
+</style>
+</head>
+<body>
+<div class="card">
+    <h1>Hopka</h1>
+    <p class="sub">Gra w przebudowie. Wkrótce nowa wersja.</p>
+    <div class="box">
+        <div class="mono">wersja <span id="cur">?</span></div>
+        <div id="status"></div>
+        <button id="upd" class="primary" type="button" hidden>Aktualizuj</button>
+        <button id="check" type="button">Sprawdź aktualizacje</button>
+    </div>
+</div>
+<script>
+const APP = typeof Android !== 'undefined';
+const $ = id => document.getElementById(id);
+let U = APP ? JSON.parse(Android.getUpdateInfo()) : { current: 'web' };
+
+function render() {
+    $('cur').textContent = U.current || '?';
+    const dl = typeof U.progress === 'number' && U.progress >= 0 && U.progress <= 100;
+    const inst = U.progress === 101;
+    $('upd').hidden = !(U.available || dl || inst);
+    $('upd').disabled = dl || inst;
+    if (dl) $('status').textContent = `Pobieram... ${U.progress}%`;
+    else if (inst) $('status').textContent = 'Instaluję...';
+    else if (U.msg) $('status').textContent = U.msg;
+    else $('status').textContent = U.available ? `Jest nowa wersja ${U.latest}` : '';
+}
+
+window.onUpdateInfo = info => {
+    U = Object.assign({}, U, info, { msg: null });
+    if (info.manual) U.msg = info.error && !info.available ? 'Nie udało się sprawdzić'
+        : info.available ? `Jest nowa wersja ${info.latest}` : 'Masz najnowszą wersję';
+    render();
+};
+window.onUpdateProgress = p => {
+    U.msg = null;
+    if (p === -1) { U.progress = null; U.msg = 'Nie udało się pobrać aktualizacji'; }
+    else if (p === -2) { U.progress = null; U.msg = 'Zezwól na instalowanie i wróć do aplikacji'; }
+    else if (p === -3) U.progress = null;
+    else U.progress = p;
+    render();
+};
+window.handleBack = () => false;
+
+$('check').onclick = () => { if (!APP) return; U.msg = 'Sprawdzam...'; render(); Android.checkUpdate(true); };
+$('upd').onclick = () => { if (!APP) return; U.progress = 0; render(); Android.installUpdate(); };
+render();
+</script>
+</body>
+</html>
